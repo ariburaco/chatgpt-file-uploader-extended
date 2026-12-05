@@ -304,11 +304,13 @@ ${text}`;
   };
 
   const handleFileContent = async (fileContent: string) => {
-    const numChunks = Math.ceil(fileContent.length / chunkSize);
-    setTotalParts(numChunks);
     const maxTries = 20; // Set max tries to 20
 
+    // The splitter adds overlap and breaks on separators, so it can return more
+    // chunks than length / chunkSize. Use the real chunk count (fixes #16).
     const splittedDocuments = await splitToDocuments(fileContent, chunkSize);
+    const numChunks = splittedDocuments.length;
+    setTotalParts(numChunks);
 
     async function processChunk(i: number) {
       if (i < numChunks && !isStopRequestedRef.current) {
