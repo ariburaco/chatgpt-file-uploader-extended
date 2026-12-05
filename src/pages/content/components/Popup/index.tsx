@@ -2,6 +2,8 @@ import { EXTENSION_PREFIX } from "@src/helpers/constants";
 import useGoogleAnalytics from "@src/hooks/useGoogleAnalytics";
 import { AnimatePresence, motion } from "framer-motion";
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { getOverlayRoot } from "@src/helpers/overlay-root";
 
 interface PopupProps {
   title: string;
@@ -48,7 +50,7 @@ const Popup: React.FC<PopupProps> = ({ title, children }) => {
     },
   };
 
-  return (
+  return createPortal(
     <AnimatePresence mode="wait">
       {showPopup && (
         <motion.div
@@ -56,7 +58,7 @@ const Popup: React.FC<PopupProps> = ({ title, children }) => {
           initial="hidden"
           animate="visible"
           exit="hidden"
-          className="dark:bg-gray-700"
+          className="bg-white dark:bg-gray-700"
           style={{
             position: "fixed",
             right: "20px",
@@ -95,7 +97,8 @@ const Popup: React.FC<PopupProps> = ({ title, children }) => {
           {children}
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    getOverlayRoot()
   );
 };
 

@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-file-uploader",
-  "version": "1.5.1",
+  "version": "1.6.0",
   "description": "ChatGPT File Uploader Extended - Upload various file types to ChatGPT",
   "license": "MIT",
   "author": "ariburaco",
@@ -14,7 +14,8 @@
     "build:hmr": "rollup --config utils/reload/rollup.config.ts",
     "wss": "node utils/reload/initReloadServer.js",
     "dev": "pnpm run wss & pnpm run build:hmr & pnpm run build:watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "bun test tests"
   },
   "type": "module",
   "dependencies": {

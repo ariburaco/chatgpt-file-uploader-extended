@@ -6,7 +6,9 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJSWorker;
 
 import JSZip from "jszip";
 import { getDocument } from "pdfjs-dist";
-import { read, utils } from "xlsx";
+import { read } from "xlsx";
+import { sheetToText } from "./sheet-text";
+import { getExtension, getFileKind } from "./file-kind";
 
 // const readImageFiles = async (file: File | Blob): Promise<string> => {
 //   return new Promise<string>(async (resolve, reject) => {
@@ -85,8 +87,7 @@ const readFilesFromZIPFile = async (
     Object.values(zip.files).map(async (file) => {
       const fileName = file.name;
 
-      const fileExtension =
-        "." + fileName.split(".").pop()?.toLowerCase() || "";
+      const fileExtension = "." + getExtension(fileName);
 
       if (
         !file.dir &&
@@ -97,12 +98,15 @@ const readFilesFromZIPFile = async (
         let fileContent = "";
         const fileContentArrayBuffer = await file.async("arraybuffer");
         const fileContentAsBlob = new Blob([fileContentArrayBuffer]);
-        if (fileExtension === ".pdf") {
+        const kind = getFileKind(fileName, "");
+        if (kind === "pdf") {
           fileContent = await readPdfFile(fileContentAsBlob);
-        } else if (fileExtension === ".docx") {
+        } else if (kind === "word") {
           fileContent = await readWordFile(fileContentAsBlob);
-        } else if (fileExtension === ".xlsx") {
+        } else if (kind === "excel") {
           fileContent = await readExcelFile(fileContentAsBlob);
+        } else if (kind === "zip" || kind === "image") {
+          return;
         } else {
           fileContent = await file.async("string");
         }
@@ -151,10 +155,7 @@ function readExcelFile(file: File | Blob): Promise<string> {
 
       for (const sheetName of sheetNames) {
         extractedTextArray.push("Sheet: " + sheetName + "\n");
-        const worksheet = workbook.Sheets[sheetName];
-        const jsonData = utils.sheet_to_json(worksheet, { header: 1 });
-        const extractedText = extractTextFromExcelData(jsonData as any[][]);
-        extractedTextArray.push(extractedText);
+        extractedTextArray.push(sheetToText(workbook.Sheets[sheetName]));
       }
       const joinedText = extractedTextArray.join("\n");
       resolve(joinedText);
@@ -166,20 +167,6 @@ function readExcelFile(file: File | Blob): Promise<string> {
   });
 }
 
-function extractTextFromExcelData(data: any[][]): string {
-  let extractedText = "";
-
-  for (const row of data) {
-    for (const cell of row) {
-      if (cell && typeof cell === "string") {
-        extractedText += cell + " ";
-      }
-    }
-    extractedText += "\n";
-  }
-
-  return extractedText;
-}
 
 const readPdfFile = async (file: File | Blob): Promise<string> => {
   return new Promise((resolve, reject) => {

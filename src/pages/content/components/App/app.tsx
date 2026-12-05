@@ -1,6 +1,8 @@
 import useFileUploader from "@src/hooks/useFileUploader";
 import useGoogleAnalytics from "@src/hooks/useGoogleAnalytics";
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { getOverlayRoot } from "@src/helpers/overlay-root";
 import { Toaster } from "react-hot-toast";
 import BuyMeACoffee from "../BuyMeACoffee";
 import StopIcon from "../Icons/StopIcon";
@@ -144,14 +146,17 @@ export default function App() {
         <span className="text-gray-600 dark:text-gray-300 text-xs">
           {chunkSize} chars
         </span>
-        {isSubmitting && totalParts > 0 && (
-          <div className="progressbar-container flex flex-col items-center justify-center gap-2">
-            <ProgressBar completed={currentPart} total={totalParts} />
-            <span className="text-gray-600 dark:text-gray-300 text-xs">
-              {currentPart} of {totalParts} parts uploaded
-            </span>
-          </div>
-        )}
+        {isSubmitting &&
+          totalParts > 0 &&
+          createPortal(
+            <div className="progressbar-container flex flex-col items-center justify-center gap-2">
+              <ProgressBar completed={currentPart} total={totalParts} />
+              <span className="text-gray-600 dark:text-gray-300 text-xs">
+                {currentPart} of {totalParts} parts uploaded
+              </span>
+            </div>,
+            getOverlayRoot()
+          )}
       </div>
     </>
   );

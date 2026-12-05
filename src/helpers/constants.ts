@@ -2,7 +2,7 @@ export const DEFAULT_CHUNCK_SIZE = 10000;
 export const DEFAULT_OVERLAP_SIZE = 100;
 
 export const WAIT_TIME = 1000;
-export const PACKAGE_VERSION = "1.5.1";
+export const PACKAGE_VERSION = "1.6.0";
 export const EXTENSION_PREFIX = "chatGPTFileUploader";
 export const EMAIL_ENDPOINT = "https://www.mystickynotes.net/api/contact-me";
 
@@ -75,14 +75,8 @@ export const ACCEPTED_FILE_TYPES = [
   ".tsx",
   ".jsx",
   ".pdf",
-  ".doc",
   ".docx",
   ".xls",
   ".xlsx",
   ".zip",
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".bmp",
-  ".webp",
 ];

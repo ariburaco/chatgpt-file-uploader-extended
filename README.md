@@ -21,74 +21,56 @@ This is a Chrome extension developed using React, TypeScript, and Vite. The exte
 
 ### Features
 
-- Upload and process different file types such as TXT, JS, PY, HTML, CSS, JSON, CSV, MD, TS, TSX, JSX, PDF, DOC, DOCX, XLS, and XLSX.
+- Upload and process different file types such as TXT, JS, PY, HTML, CSS, JSON, CSV, MD, TS, TSX, JSX, PDF, DOCX, XLS, XLSX and ZIP.
 
-- Automatic extraction of text content from PDF, Word, and Excel files.
-  Chunked processing of large files to accommodate chatbot limitations.
+- Automatic extraction of text content from PDF, Word, Excel and ZIP files.
 
-- Configurable chunk size for better control over the conversation flow.
+- Chunked processing of large files to fit the chat message limit.
 
-- Simulated conversation prompt generation based on the file context.
+- Configurable chunk size and overlap.
 
-- User-friendly interface for selecting files and monitoring the upload progress.
+- Works on chatgpt.com (and the old chat.openai.com address).
 
-- Supported on Google Chrome as a browser extension.
-  Installation
+### Install from source
 
-### To install the File Uploader Chrome extension, follow these steps
+```sh
+git clone https://github.com/ariburaco/chatgpt-file-uploader-extended
+cd chatgpt-file-uploader-extended
+pnpm install   # the lockfile needs pnpm 8: npx pnpm@8 install
+pnpm run build
+```
 
-Clone the repository:
+Then open `chrome://extensions`, turn on "Developer mode", click "Load unpacked" and select the `dist` folder.
 
-`git clone https://github.com/ariburaco/chatgpt-file-uploader`
+### Tests
 
-Navigate to the project directory: cd file-uploader-extension
--Install dependencies: pnpm install
--Start the dev env.: pnpm run build
--Open Google Chrome and go to chrome://extensions.
--Enable the "Developer mode" toggle.
--Click on the "Load unpacked" button.
--Select the dist directory from the project folder.
--The File Uploader extension should now be installed and visible in the extensions list.
+```sh
+pnpm test   # runs bun test on the file type, splitting and spreadsheet helpers
+```
 
 ### Usage
 
-Once the File Uploader extension is installed, you can use it to upload and process files. Follow these steps:
-
-- When you navigate the chat.openai.com, you will see the `Upload File` button under the message box.
-- The File Uploader interface will open in a new tab.
-- Specify the chunk size (number of characters per chunk) for processing large files.
-- The file will be divided into chunks and sent to the chatbot-like conversation system for processing.
-- The conversation prompts will be generated based on the file context and displayed in the chat.
-- Wait for each chunk to be processed before proceeding to the next one.
-- The interface will be cleared, and you can upload another file if needed.
+- Open chatgpt.com. The settings and upload buttons appear above the message box.
+- Click the green upload button and pick a file, or drop a file on it.
+- The file is split into parts of the chunk size and sent one by one. The extension waits for ChatGPT to finish each answer before it sends the next part.
+- Press the red stop button to stop in the middle.
 
 ### Configuration
 
-The File Uploader extension provides a configuration option for the chunk size. By default, the chunk size is set to 500 characters. To change the chunk size, follow these steps:
+Open the settings (gear button) to change:
 
-- Locate the "Chunk Size" input field.
-- Enter the desired chunk size value. (10.000 to 15.000 is a good range)
+- Chunk size: characters per part. The default is 10,000.
+- Overlap size: characters repeated between two parts, so a sentence is not cut in half.
+- The prompts sent with the first, middle and last parts.
+- Which files to skip inside ZIP files.
 
-### Supported File Types
+### Supported file types
 
-The File Uploader extension supports the following file types for upload and processing:
-
-- TXT: Plain text files
-- JS: JavaScript files
-- PY: Python files
-- HTML: HTML files
-- CSS: CSS files
-- JSON: JSON files
-- CSV: Comma-separated values files
-- MD: Markdown files
-- TS: TypeScript files
-- TSX: TypeScript JSX files
-- JSX: JSX files
-- PDF: PDF files
-- DOC: Microsoft Word documents (DOC format)
-- DOCX: Microsoft Word documents (DOCX format)
-- XLS: Microsoft Excel spreadsheets (XLS format)
-- XLSX: Microsoft
+- Text and code: TXT, JS, TS, TSX, JSX, PY, HTML, CSS, JSON, CSV, MD, XML, YAML and other plain text files
+- PDF
+- DOCX (Word). The old DOC format is not supported.
+- XLS, XLSX (Excel), sent as CSV per sheet
+- ZIP, with every supported file inside it
 
 # About the Boilerplate
 

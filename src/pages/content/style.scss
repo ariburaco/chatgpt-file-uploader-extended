@@ -1,1 +1,34 @@
+/* With preflight off, base only adds the --tw-* defaults that shadow and transform utilities need. */
+@tailwind base;
+@tailwind utilities;
+
+/* A small reset for our own elements only. ChatGPT's page CSS no longer
+   resets buttons and borders the way the old Tailwind preflight did. */
+.chatgpt-file-uploader {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: #e5e7eb;
+  }
+
+  button {
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: default;
+  }
+
+  svg {
+    display: block;
+  }
+}
+
 @import "@assets/style/theme.scss";

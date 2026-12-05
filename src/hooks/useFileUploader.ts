@@ -3,7 +3,6 @@ import { getFromLocalStorage, saveToLocalStorage } from "@src/helpers";
 import {
   BASE_PROMPT,
   DEFAULT_CHUNCK_SIZE,
-  IMAGE_FILE_TYPES,
   LAST_PART_PROMPT,
   MULTI_PART_FILE_PROMPT,
   SINGLE_FILE_PROMPT,
@@ -19,10 +18,16 @@ import {
   readExcelFile,
   readFilesFromZIPFile,
 } from "@src/helpers/filereaders";
+import {
+  findPromptEditor,
+  isGenerating,
+  setPromptText,
+  submitPrompt,
+} from "@src/helpers/chatgpt-dom";
+import { getFileKind } from "@src/helpers/file-kind";
+import { splitText } from "@src/helpers/split-text";
 import { useEffect, useRef, useState } from "react";
 import useGoogleAnalytics from "./useGoogleAnalytics";
-import { RecursiveCharacterTextSplitter } from "langchain/text_splitter";
-import { Document } from "langchain/document";
 import { toast } from "react-hot-toast";
 
 const useFileUploader = () => {
@@ -145,33 +150,29 @@ const useFileUploader = () => {
     setCurrentPart(0);
     let fileContent = "";
     try {
-      if (file.type === "application/pdf") {
-        fileContent = await readPdfFile(file);
-      } else if (
-        file.type ===
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      ) {
-        fileContent = await readWordFile(file);
-      } else if (
-        file.type ===
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-      ) {
-        fileContent = await readExcelFile(file);
-      } else if (file.type === "application/zip") {
-        fileContent = await readFilesFromZIPFile(
-          file,
-          blacklist,
-          ignoreExtensions
-        );
-      } else if (IMAGE_FILE_TYPES.exec(file.type)) {
-        fileContent = "";
-        toast.error("Image files are not supported anymore.");
-        clearState();
-        return;
-      } else if (file.type === "text/plain") {
-        fileContent = await readFileAsText(file);
-      } else {
-        fileContent = await readFileAsText(file);
+      switch (getFileKind(file.name, file.type)) {
+        case "pdf":
+          fileContent = await readPdfFile(file);
+          break;
+        case "word":
+          fileContent = await readWordFile(file);
+          break;
+        case "excel":
+          fileContent = await readExcelFile(file);
+          break;
+        case "zip":
+          fileContent = await readFilesFromZIPFile(
+            file,
+            blacklist,
+            ignoreExtensions
+          );
+          break;
+        case "image":
+          toast.error("Image files are not supported anymore.");
+          clearState();
+          return;
+        default:
+          fileContent = await readFileAsText(file);
       }
     } catch (error) {
       console.error(error);
@@ -213,50 +214,20 @@ const useFileUploader = () => {
     }
   }
 
-  const setTextareaValue = (
-    element: HTMLTextAreaElement,
-    value: string
-  ): void => {
-    const valueSetter = Object.getOwnPropertyDescriptor(
-      window.HTMLTextAreaElement.prototype,
-      "value"
-    )?.set;
-    const prototype = Object.getPrototypeOf(element);
-    const prototypeValueSetter = Object.getOwnPropertyDescriptor(
-      prototype,
-      "value"
-    )?.set;
+  const sendPrompt = async (value: string): Promise<boolean> => {
+    const editor = findPromptEditor();
 
-    if (valueSetter && valueSetter !== prototypeValueSetter) {
-      prototypeValueSetter?.call(element, value);
-    } else {
-      valueSetter?.call(element, value);
+    if (!editor) {
+      setError("Could not find the ChatGPT prompt box");
+      toast.error("Could not find the ChatGPT prompt box");
+      return false;
     }
 
-    element.dispatchEvent(new Event("input", { bubbles: true }));
-  };
-
-  const simulateEnterKey = async (value: string): Promise<void> => {
-    const textarea = document.getElementById(
-      "prompt-textarea"
-    ) as HTMLTextAreaElement;
-
-    if (!textarea) {
-      setError("Could not find the prompt textarea");
-      return;
-    }
-
-    setTextareaValue(textarea, value); // set the new value
-
-    const enterKeyEvent = new KeyboardEvent("keydown", {
-      key: "Enter",
-      code: "Enter",
-      which: 13,
-      keyCode: 13,
-      bubbles: true,
-    });
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    textarea.dispatchEvent(enterKeyEvent);
+    setPromptText(editor, value);
+    // Give the page a moment to enable the send button.
+    await wait(400);
+    submitPrompt(editor);
+    return true;
   };
 
   async function submitConversation(
@@ -284,31 +255,20 @@ ${promptPart}
 
 ${text}`;
 
-    await simulateEnterKey(prompt.trim());
+    return sendPrompt(prompt.trim());
   }
 
-  const splitToDocuments = async (
-    text: string,
-    chunkSize: number
-  ): Promise<string[]> => {
-    const splitter = new RecursiveCharacterTextSplitter({
-      chunkSize: chunkSize ?? DEFAULT_CHUNCK_SIZE,
-      chunkOverlap: overlapSize ?? DEFAULT_OVERLAP_SIZE,
-    });
-
-    const docOutput = await splitter.splitDocuments([
-      new Document({ pageContent: text }),
-    ]);
-
-    return docOutput.map((doc) => doc.pageContent);
-  };
-
   const handleFileContent = async (fileContent: string) => {
-    const maxTries = 20; // Set max tries to 20
+    // ChatGPT can take minutes on a long part, so wait up to 5 minutes.
+    const maxTries = Math.ceil((5 * 60 * 1000) / WAIT_TIME);
 
     // The splitter adds overlap and breaks on separators, so it can return more
     // chunks than length / chunkSize. Use the real chunk count (fixes #16).
-    const splittedDocuments = await splitToDocuments(fileContent, chunkSize);
+    const splittedDocuments = await splitText(
+      fileContent,
+      chunkSize,
+      overlapSize
+    );
     const numChunks = splittedDocuments.length;
     setTotalParts(numChunks);
 
@@ -318,26 +278,51 @@ ${text}`;
         const part = i + 1;
 
         // Submit chunk to conversation
-        await submitConversation(chunk, part, i === numChunks - 1, numChunks);
-        await wait();
-        setCurrentPart(part);
-        let chatgptReady = false;
-        let currentTry = 0; // Initialize the counter
-
-        while (!chatgptReady && !isStopRequestedRef.current) {
-          await wait();
-          chatgptReady = !document.querySelector(
-            ".text-2xl > span:not(.invisible)"
-          );
-          currentTry += 1; // Increment the counter
-
-          if (isStopRequestedRef.current) {
-            fireEvent("file_upload_cancelled", {
-              stopped_at_part: part.toString(),
-            });
-            break;
-          }
+        const sent = await submitConversation(
+          chunk,
+          part,
+          i === numChunks - 1,
+          numChunks
+        );
+        if (!sent) {
+          clearState();
+          return;
         }
+        setCurrentPart(part);
+
+        // The stop button can show up a little after sending. Wait for the
+        // answer to start (or give up after a few seconds for a fast answer),
+        // then wait for it to finish.
+        let startTries = 0;
+        while (
+          !isGenerating() &&
+          startTries < 10 &&
+          !isStopRequestedRef.current
+        ) {
+          await wait(500);
+          startTries += 1;
+        }
+
+        let currentTry = 0;
+        while (
+          isGenerating() &&
+          currentTry < maxTries &&
+          !isStopRequestedRef.current
+        ) {
+          await wait();
+          currentTry += 1;
+        }
+
+        if (isStopRequestedRef.current) {
+          fireEvent("file_upload_cancelled", {
+            stopped_at_part: part.toString(),
+          });
+          clearState();
+          return;
+        }
+
+        // Let the page settle before the next part.
+        await wait();
 
         if (currentTry >= maxTries) {
           console.error("Max tries exceeded. Exiting...");
