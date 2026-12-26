@@ -15,6 +15,11 @@
 </div>
 
 
+> **This project lives on as [AI Chat Utilities](https://aichatutilities.com/?utm_source=github&utm_medium=readme).**
+> It still sends big files in parts, and adds folders, search, export, prompts and bulk delete for ChatGPT, Claude, Gemini and Grok.
+> [Add it to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/knlkgeejhbklfnkbjhnmjbcabeokphpn).
+> This repository holds the older open source version, for ChatGPT only.
+
 # About the Extension
 
 This is a Chrome extension developed using React, TypeScript, and Vite. The extension allows users to upload and process various file types through a chatbot-like conversation system.
